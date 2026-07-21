@@ -15,6 +15,15 @@ public final class UICollectionViewComponentCell: UICollectionViewCell, Componen
 
   var renderedComponent: AnyComponent?
 
+  /// The `didEndDisplaying` event captured when the cell was configured.
+  ///
+  /// UIKit passes the pre-removal index path to `didEndDisplaying`, and the adapter's
+  /// list has already been replaced with the new one by the time the callback fires.
+  /// Resolving the event by index path can therefore invoke the wrong item's handler
+  /// (index shift) or none at all (removed item). The adapter stores the event here
+  /// at configuration time and fires it without looking up the list.
+  var didEndDisplayingEvent: DidEndDisplayingEvent?
+
   var cancellables: [AnyCancellable]?
 
   var onSizeChanged: ((CGSize) -> Void)?
