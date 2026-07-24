@@ -13,6 +13,11 @@ final class UICollectionComponentReusableView: UICollectionReusableView, Compone
 
   var renderedComponent: AnyComponent?
 
+  /// The `didEndDisplaying` event captured when the view was configured.
+  ///
+  /// Stored for the same reason as ``UICollectionViewComponentCell/didEndDisplayingEvent``.
+  var didEndDisplayingEvent: DidEndDisplayingEvent?
+
   var onSizeChanged: ((CGSize) -> Void)?
 
   private var previousBounds: CGSize = .zero
@@ -48,6 +53,8 @@ final class UICollectionComponentReusableView: UICollectionReusableView, Compone
     super.prepareForReuse()
 
     previousBounds = .zero
+    // Normally cleared when `didEndDisplaying` fires; released here too in case it doesn't.
+    didEndDisplayingEvent = nil
   }
 
   public override func layoutSubviews() {

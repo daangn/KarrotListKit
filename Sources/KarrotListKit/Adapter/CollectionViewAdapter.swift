@@ -393,20 +393,48 @@ extension CollectionViewAdapter: UICollectionViewDelegate {
     )
   }
 
+  /// UIKit passes the pre-removal index path here, and `list` has already been replaced
+  /// with the new one by the time this callback fires. Resolving the item by index path
+  /// would therefore invoke the wrong item's handler (index shift) or none at all
+  /// (removed item), so the event captured at configuration time is fired instead.
+  ///
+  /// The fired event is removed from the cell so that closures it captured are not
+  /// retained while the cell sits in the reuse pool; the next configuration stores
+  /// the event again.
   public func collectionView(
     _ collectionView: UICollectionView,
     didEndDisplaying cell: UICollectionViewCell,
     forItemAt indexPath: IndexPath
   ) {
-    guard let item = item(at: indexPath) else {
+    guard KarrotListKitFeatureFlag.provider.isEnabled(for: .usesStoredDidEndDisplayingEvent) else {
+      guard let item = item(at: indexPath) else {
+        return
+      }
+
+      item.event(for: DidEndDisplayingEvent.self)?.handler(
+        .init(
+          indexPath: indexPath,
+          anyComponent: item.component,
+          content: (cell as? ComponentRenderable)?.renderedContent
+        )
+      )
       return
     }
 
-    item.event(for: DidEndDisplayingEvent.self)?.handler(
+    guard
+      let cell = cell as? UICollectionViewComponentCell,
+      let component = cell.renderedComponent
+    else {
+      return
+    }
+
+    let event = cell.didEndDisplayingEvent
+    cell.didEndDisplayingEvent = nil
+    event?.handler(
       .init(
         indexPath: indexPath,
-        anyComponent: item.component,
-        content: (cell as? ComponentRenderable)?.renderedContent
+        anyComponent: component,
+        content: cell.renderedContent
       )
     )
   }
@@ -449,42 +477,66 @@ extension CollectionViewAdapter: UICollectionViewDelegate {
     }
   }
 
+  /// Fires the event captured at configuration time for the same reason as
+  /// `collectionView(_:didEndDisplaying:forItemAt:)`. The captured event already
+  /// belongs to the header or footer this view rendered, so the element kind does
+  /// not need to be resolved against the current list.
   public func collectionView(
     _ collectionView: UICollectionView,
     didEndDisplayingSupplementaryView view: UICollectionReusableView,
     forElementOfKind elementKind: String,
     at indexPath: IndexPath
   ) {
-    guard let section = sectionItem(at: indexPath.section) else {
+    guard KarrotListKitFeatureFlag.provider.isEnabled(for: .usesStoredDidEndDisplayingEvent) else {
+      guard let section = sectionItem(at: indexPath.section) else {
+        return
+      }
+
+      switch elementKind {
+      case UICollectionView.elementKindSectionHeader:
+        guard let header = section.header else {
+          return
+        }
+        header.event(for: DidEndDisplayingEvent.self)?.handler(
+          .init(
+            indexPath: indexPath,
+            anyComponent: header.component,
+            content: (view as? ComponentRenderable)?.renderedContent
+          )
+        )
+      case UICollectionView.elementKindSectionFooter:
+        guard let footer = section.footer else {
+          return
+        }
+        footer.event(for: DidEndDisplayingEvent.self)?.handler(
+          .init(
+            indexPath: indexPath,
+            anyComponent: footer.component,
+            content: (view as? ComponentRenderable)?.renderedContent
+          )
+        )
+      default:
+        return
+      }
       return
     }
 
-    switch elementKind {
-    case UICollectionView.elementKindSectionHeader:
-      guard let header = section.header else {
-        return
-      }
-      header.event(for: DidEndDisplayingEvent.self)?.handler(
-        .init(
-          indexPath: indexPath,
-          anyComponent: header.component,
-          content: (view as? ComponentRenderable)?.renderedContent
-        )
-      )
-    case UICollectionView.elementKindSectionFooter:
-      guard let footer = section.footer else {
-        return
-      }
-      footer.event(for: DidEndDisplayingEvent.self)?.handler(
-        .init(
-          indexPath: indexPath,
-          anyComponent: footer.component,
-          content: (view as? ComponentRenderable)?.renderedContent
-        )
-      )
-    default:
+    guard
+      let view = view as? UICollectionComponentReusableView,
+      let component = view.renderedComponent
+    else {
       return
     }
+
+    let event = view.didEndDisplayingEvent
+    view.didEndDisplayingEvent = nil
+    event?.handler(
+      .init(
+        indexPath: indexPath,
+        anyComponent: component,
+        content: view.renderedContent
+      )
+    )
   }
 
   public func collectionView(
@@ -706,6 +758,7 @@ extension CollectionViewAdapter: UICollectionViewDataSource {
       )
     }
     cell.cancellables = prefetchingIndexPathOperations.removeValue(forKey: indexPath)
+    cell.didEndDisplayingEvent = item.event(for: DidEndDisplayingEvent.self)
     cell.render(component: item.component)
 
     return cell
@@ -739,6 +792,7 @@ extension CollectionViewAdapter: UICollectionViewDataSource {
           for: section.id
         )
       }
+      headerView.didEndDisplayingEvent = header.event(for: DidEndDisplayingEvent.self)
       headerView.render(component: header.component)
 
       return headerView
@@ -765,6 +819,7 @@ extension CollectionViewAdapter: UICollectionViewDataSource {
           for: section.id
         )
       }
+      footerView.didEndDisplayingEvent = footer.event(for: DidEndDisplayingEvent.self)
       footerView.render(component: footer.component)
 
       return footerView

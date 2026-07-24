@@ -490,23 +490,27 @@ extension CollectionViewAdapterTests {
     let collectionView = UICollectionView(layoutAdapter: CollectionViewLayoutAdapter())
     let component = DummyComponent()
     let sut = sut(collectionView: collectionView)
-    sut.list = List {
-      Section(id: UUID()) {
-        Cell(id: UUID(), component: component)
-          .didEndDisplay { context in
-            eventContext = context
-          }
+    sut.apply(
+      List {
+        Section(id: UUID()) {
+          Cell(id: UUID(), component: component)
+            .didEndDisplay { context in
+              eventContext = context
+            }
+        }
       }
-    }
+    )
+    let cell = sut.collectionView(
+      collectionView,
+      cellForItemAt: IndexPath(item: 0, section: 0)
+    )
 
     // when
     collectionView
       .delegate?
       .collectionView?(
         collectionView,
-        didEndDisplaying: UICollectionViewCell(
-          frame: CGRect(origin: .zero, size: .init(width: 44.0, height: 44.0))
-        ),
+        didEndDisplaying: cell,
         forItemAt: IndexPath(item: 0, section: 0)
       )
 
@@ -580,22 +584,27 @@ extension CollectionViewAdapterTests {
     let collectionView = UICollectionView(layoutAdapter: CollectionViewLayoutAdapter())
     let component = DummyComponent()
     let sut = sut(collectionView: collectionView)
-    sut.list = List {
-      Section(id: UUID(), cells: [])
-        .withHeader(component)
-        .didEndDisplayHeader { context in
-          eventContext = context
-        }
-    }
+    sut.apply(
+      List {
+        Section(id: UUID(), cells: [])
+          .withHeader(component)
+          .didEndDisplayHeader { context in
+            eventContext = context
+          }
+      }
+    )
+    let headerView = sut.collectionView(
+      collectionView,
+      viewForSupplementaryElementOfKind: UICollectionView.elementKindSectionHeader,
+      at: IndexPath(item: 0, section: 0)
+    )
 
     // when
     collectionView
       .delegate?
       .collectionView?(
         collectionView,
-        didEndDisplayingSupplementaryView: UICollectionReusableView(
-          frame: CGRect(origin: .zero, size: CGSize(width: 44.0, height: 44.0))
-        ),
+        didEndDisplayingSupplementaryView: headerView,
         forElementOfKind: UICollectionView.elementKindSectionHeader,
         at: IndexPath(item: 0, section: 0)
       )
@@ -610,22 +619,27 @@ extension CollectionViewAdapterTests {
     let collectionView = UICollectionView(layoutAdapter: CollectionViewLayoutAdapter())
     let component = DummyComponent()
     let sut = sut(collectionView: collectionView)
-    sut.list = List {
-      Section(id: UUID(), cells: [])
-        .withFooter(component)
-        .didEndDisplayFooter { context in
-          eventContext = context
-        }
-    }
+    sut.apply(
+      List {
+        Section(id: UUID(), cells: [])
+          .withFooter(component)
+          .didEndDisplayFooter { context in
+            eventContext = context
+          }
+      }
+    )
+    let footerView = sut.collectionView(
+      collectionView,
+      viewForSupplementaryElementOfKind: UICollectionView.elementKindSectionFooter,
+      at: IndexPath(item: 0, section: 0)
+    )
 
     // when
     collectionView
       .delegate?
       .collectionView?(
         collectionView,
-        didEndDisplayingSupplementaryView: UICollectionReusableView(
-          frame: CGRect(origin: .zero, size: CGSize(width: 44.0, height: 44.0))
-        ),
+        didEndDisplayingSupplementaryView: footerView,
         forElementOfKind: UICollectionView.elementKindSectionFooter,
         at: IndexPath(item: 0, section: 0)
       )
