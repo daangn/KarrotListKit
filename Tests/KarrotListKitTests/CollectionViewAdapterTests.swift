@@ -1560,5 +1560,140 @@ extension CollectionViewAdapterTests {
     // then
     XCTAssertEqual(handlerCallCount, 1)
   }
+
+  func test_given_default_container_size_adjustment_when_adjustedContentInset_exists_then_preserves_bounds_based_calculation() {
+    // given
+    let collectionView = CollectionViewMock(layoutAdapter: CollectionViewLayoutAdapter())
+    collectionView.frame = CGRect(x: 0, y: 0, width: 1.0, height: 100.0)
+    collectionView.contentInset = UIEdgeInsets(top: 20.0, left: 0, bottom: 10.0, right: 0)
+    collectionView.contentSizeHandler = { CGSize(width: 1.0, height: 280.0) }
+
+    var handlerCallCount = 0
+
+    let sut = sut(collectionView: collectionView)
+    sut.apply(
+      List(sections: [])
+        .onReachEnd(offsetFromEnd: .relativeToContainerSize(multiplier: 2.0)) { _ in
+          handlerCallCount += 1
+        }
+    )
+
+    var point = CGPoint(x: 0.0, y: -20.0)
+    let targetContentOffset = withUnsafeMutablePointer(to: &point) { $0 }
+
+    // when
+    collectionView.delegate?.scrollViewWillEndDragging?(
+      collectionView,
+      withVelocity: .zero,
+      targetContentOffset: targetContentOffset
+    )
+
+    // then
+    XCTAssertEqual(handlerCallCount, 1)
+  }
+
+  func test_given_bottom_adjustedContentInset_when_scrollViewWillEndDragging_at_top_then_not_triggered() {
+    // given
+    let collectionView = CollectionViewMock(layoutAdapter: CollectionViewLayoutAdapter())
+    collectionView.frame = CGRect(x: 0, y: 0, width: 1.0, height: 100.0)
+    collectionView.contentInset = UIEdgeInsets(top: 20.0, left: 0, bottom: 10.0, right: 0)
+    collectionView.contentSizeHandler = { CGSize(width: 1.0, height: 280.0) }
+
+    var handlerCallCount = 0
+
+    let sut = sut(collectionView: collectionView)
+    sut.apply(
+      List(sections: [])
+        .onReachEnd(
+          offsetFromEnd: .relativeToContainerSize(multiplier: 2.0),
+          containerSizeAdjustment: .adjustedContentInset(edges: .bottom)
+        ) { _ in
+          handlerCallCount += 1
+        }
+    )
+
+    var point = CGPoint(x: 0.0, y: -20.0)
+    let targetContentOffset = withUnsafeMutablePointer(to: &point) { $0 }
+
+    // when
+    collectionView.delegate?.scrollViewWillEndDragging?(
+      collectionView,
+      withVelocity: .zero,
+      targetContentOffset: targetContentOffset
+    )
+
+    // then
+    XCTAssertEqual(handlerCallCount, 0)
+  }
+
+  func test_given_top_adjustedContentInset_when_scrollViewWillEndDragging_then_normalizes_contentOffset() {
+    // given
+    let collectionView = CollectionViewMock(layoutAdapter: CollectionViewLayoutAdapter())
+    collectionView.frame = CGRect(x: 0, y: 0, width: 1.0, height: 100.0)
+    collectionView.contentInset = UIEdgeInsets(top: 20.0, left: 0, bottom: 0, right: 0)
+    collectionView.contentSizeHandler = { CGSize(width: 1.0, height: 250.0) }
+
+    var handlerCallCount = 0
+
+    let sut = sut(collectionView: collectionView)
+    sut.apply(
+      List(sections: [])
+        .onReachEnd(
+          offsetFromEnd: .relativeToContainerSize(multiplier: 2.0),
+          containerSizeAdjustment: .adjustedContentInset(edges: .top)
+        ) { _ in
+          handlerCallCount += 1
+        }
+    )
+
+    var point = CGPoint(x: 0.0, y: -10.0)
+    let targetContentOffset = withUnsafeMutablePointer(to: &point) { $0 }
+
+    // when
+    collectionView.delegate?.scrollViewWillEndDragging?(
+      collectionView,
+      withVelocity: .zero,
+      targetContentOffset: targetContentOffset
+    )
+
+    // then
+    XCTAssertEqual(handlerCallCount, 1)
+  }
+
+  func test_given_horizontal_adjustedContentInset_when_scrollViewWillEndDragging_then_uses_horizontal_edges() {
+    // given
+    let collectionView = CollectionViewMock(layoutAdapter: CollectionViewLayoutAdapter())
+    collectionView.frame = CGRect(x: 0, y: 0, width: 100.0, height: 1.0)
+    collectionView.contentInset = UIEdgeInsets(top: 0, left: 20.0, bottom: 0, right: 10.0)
+    collectionView.contentSizeHandler = { CGSize(width: 280.0, height: 1.0) }
+    let layout = collectionView.collectionViewLayout as! UICollectionViewCompositionalLayout
+    layout.configuration.scrollDirection = .horizontal
+
+    var handlerCallCount = 0
+
+    let sut = sut(collectionView: collectionView)
+    sut.apply(
+      List(sections: [])
+        .onReachEnd(
+          offsetFromEnd: .relativeToContainerSize(multiplier: 2.0),
+          containerSizeAdjustment: .adjustedContentInset(edges: [.left, .right])
+        ) { _ in
+          handlerCallCount += 1
+        }
+    )
+
+    var point = CGPoint(x: 70.0, y: 0.0)
+    let targetContentOffset = withUnsafeMutablePointer(to: &point) { $0 }
+
+    // when
+    collectionView.delegate?.scrollViewWillEndDragging?(
+      collectionView,
+      withVelocity: .zero,
+      targetContentOffset: targetContentOffset
+    )
+
+    // then
+    XCTAssertEqual(handlerCallCount, 1)
+  }
 }
 #endif

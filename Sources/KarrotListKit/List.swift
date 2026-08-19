@@ -61,15 +61,18 @@ extension List {
   ///
   /// - Parameters:
   ///   - offset: The offset from the end of the content view that triggers the event. Default is two times the height of the content view.
+  ///   - containerSizeAdjustment: The adjustment applied to the visible container size. Default is no adjustment.
   ///   - handler: The callback handler for on reached end event.
   /// - Returns: An updated `List` with the registered event handler.
   public func onReachEnd(
     offsetFromEnd offset: ReachedEndEvent.OffsetFromEnd = .relativeToContainerSize(multiplier: 2.0),
+    containerSizeAdjustment: ReachedEndEvent.ContainerSizeAdjustment = .none,
     _ handler: @escaping (ReachedEndEvent.EventContext) -> Void
   ) -> Self {
     registerEvent(
       ReachedEndEvent(
         offset: offset,
+        containerSizeAdjustment: containerSizeAdjustment,
         handler: handler
       )
     )

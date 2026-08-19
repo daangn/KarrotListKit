@@ -312,20 +312,41 @@ extension CollectionViewAdapter {
     let viewLength: CGFloat
     let contentLength: CGFloat
     let offset: CGFloat
+    let leadingInset: CGFloat
+    let trailingInset: CGFloat
 
     switch scrollDirection {
     case .vertical:
       viewLength = collectionView.bounds.size.height
       contentLength = collectionView.contentSize.height
       offset = contentOffset.y
+      leadingInset = event.containerSizeAdjustment.inset(
+        edge: .top,
+        value: collectionView.adjustedContentInset.top
+      )
+      trailingInset = event.containerSizeAdjustment.inset(
+        edge: .bottom,
+        value: collectionView.adjustedContentInset.bottom
+      )
 
     default:
       viewLength = collectionView.bounds.size.width
       contentLength = collectionView.contentSize.width
       offset = contentOffset.x
+      leadingInset = event.containerSizeAdjustment.inset(
+        edge: .left,
+        value: collectionView.adjustedContentInset.left
+      )
+      trailingInset = event.containerSizeAdjustment.inset(
+        edge: .right,
+        value: collectionView.adjustedContentInset.right
+      )
     }
 
-    if contentLength < viewLength {
+    let visibleViewLength = max(0, viewLength - leadingInset - trailingInset)
+    let normalizedOffset = offset + leadingInset
+
+    if contentLength < visibleViewLength {
       event.handler(.init())
       return
     }
@@ -335,13 +356,28 @@ extension CollectionViewAdapter {
       case .absolute(let offset):
         return offset
       case .relativeToContainerSize(let multiplier):
-        return viewLength * multiplier
+        return visibleViewLength * multiplier
       }
     }()
 
-    let remainingDistance = contentLength - viewLength - offset
+    let remainingDistance = contentLength - visibleViewLength - normalizedOffset
     if remainingDistance <= triggerDistance {
       event.handler(.init())
+    }
+  }
+}
+
+private extension ReachedEndEvent.ContainerSizeAdjustment {
+
+  func inset(
+    edge: ReachedEndEvent.ContainerSizeAdjustment.Edges,
+    value: CGFloat
+  ) -> CGFloat {
+    switch self {
+    case .none:
+      return 0
+    case .adjustedContentInset(let edges):
+      return edges.contains(edge) ? value : 0
     }
   }
 }
